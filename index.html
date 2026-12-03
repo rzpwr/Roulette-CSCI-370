@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roulette Royale</title>
+<style>
+  :root {
+    --gold: #d9b45b;
+    --gold-bright: #f2d98a;
+    --gold-deep: #a67c2e;
+    --red: #c8102e;
+    --black: #17181c;
+    --green: #177a4c;
+    --line: #3a222a;
+    --text: #f0e9dd;
+    --muted: #a98f92;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  /* ============ CLASSIC CASINO BACKGROUND ============ */
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    background-color: #15060b;
+    background-image:
+      /* warm spotlight from above */
+      radial-gradient(ellipse 90% 55% at 50% -8%, rgba(216, 52, 68, 0.42), transparent 62%),
+      /* floor shadow */
+      radial-gradient(ellipse 110% 60% at 50% 118%, rgba(0, 0, 0, 0.88), transparent 58%),
+      /* gold damask lattice */
+      repeating-linear-gradient(45deg, rgba(217, 180, 91, 0.055) 0 1px, transparent 1px 30px),
+      repeating-linear-gradient(-45deg, rgba(217, 180, 91, 0.055) 0 1px, transparent 1px 30px),
+      /* gold fleur dots */
+      radial-gradient(circle at 50% 50%, rgba(217, 180, 91, 0.10) 0 1.6px, transparent 2.4px),
+      /* deep burgundy velvet */
+      radial-gradient(circle at 50% 38%, #5c1421 0%, #3a0b16 42%, #1e040c 74%, #0d0206 100%);
+    background-size: auto, auto, auto, auto, 60px 60px, auto;
+    background-attachment: fixed;
+  }
+
+  .screen { display: none; }
+  #menuScreen.active { display: flex; }
+  #gameScreen.active { display: block; }
+
+  /* ---------- MENU ---------- */
+  #menuScreen {
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .menu-card {
+    text-align: center;
+    padding: 56px 44px 44px;
+    border-radius: 26px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(217, 180, 91, .13), transparent 68%),
+      linear-gradient(165deg, rgba(56, 20, 28, .95), rgba(16, 6, 10, .97));
+    border: 1px solid rgba(217, 180, 91, .45);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, .75),
+      inset 0 1px 0 rgba(255, 255, 255, .09),
+      inset 0 0 0 5px rgba(217, 180, 91, .07);
+    max-width: 470px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .title {
+    font-size: 50px;
+    letter-spacing: .16em;
+    font-weight: 800;
+    margin: 0 0 8px;
+    background: linear-gradient(180deg, #fff4cf, #d9b45b 48%, #a67c2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    position: relative;
+  }
+  .menu-sub {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin: 0 0 34px;
+  }
+  .menu-note { color: #8a6a6f; font-size: 12px; margin: 18px 0 0; letter-spacing: .06em; }
+
+  /* ---------- BUTTONS ---------- */
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: .09em;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 26px;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .2s ease, filter .2s ease, background .2s ease;
+    text-transform: uppercase;
+    font-size: 13px;
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, #f7e3a4, #d9b45b 52%, #b8912f);
+    color: #241a05;
+    box-shadow: 0 8px 24px rgba(217, 180, 91, .3), inset 0 1px 0 rgba(255, 255, 255, .65);
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-gold:active:not(:disabled) { transform: translateY(1px); }
+  .btn-ghost {
+    background: rgba(0, 0, 0, .25);
+    color: var(--text);
+    border: 1px solid rgba(217, 180, 91, .32);
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgba(217, 180, 91, .14); border-color: rgba(217,180,91,.6); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; transform: none !important; filter: none !important; }
+  .btn-lg { padding: 16px 44px; font-size: 14px; }
+  .btn-sm { padding: 8px 14px; font-size: 11px; letter-spacing: .08em; border-radius: 9px; }
+  .btn-spin { width: 100%; padding: 16px; font-size: 16px; letter-spacing: .22em; margin-top: 16px; }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 24px 0;
+    flex-wrap: wrap;
+  }
+  .hud-card {
+    background:
+      linear-gradient(180deg, rgba(54, 24, 32, .92), rgba(18, 7, 11, .94));
+    border: 1px solid rgba(217, 180, 91, .28);
+    border-radius: 14px;
+    padding: 9px 18px;
+    min-width: 118px;
+    transition: box-shadow .2s, border-color .2s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 26px rgba(0,0,0,.4);
+  }
+  .hud-card.shake { animation: shake .4s; border-color: #e8354f; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .hud-label {
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .hud-value {
+    font-size: 21px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-bright);
+    line-height: 1.1;
+  }
+  .hud-history { padding-right: 14px; }
+  .hist-row { display: flex; gap: 5px; margin-top: 4px; }
+  .hist-chip {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    background: #161b23;
+    border: 1px solid #2c2026;
+  }
+  .hist-chip.empty { color: #6a4a52; font-weight: 500; border-style: dashed; background: transparent; }
+  .hist-chip.red { background: linear-gradient(180deg, #d81f3a, #a80f26); border-color: #e8455c; }
+  .hist-chip.black { background: linear-gradient(180deg, #2a2f38, #101318); border-color: #3a424f; }
+  .hist-chip.green { background: linear-gradient(180deg, #1a9a5f, #0e7042); border-color: #2bbd7a; }
+
+  /* ---------- LAYOUT: WHEEL ON TOP, BOARD BOTTOM ---------- */
+  .layout {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px 24px 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .panel {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(217, 180, 91, .07), transparent 70%),
+      linear-gradient(180deg, rgba(46, 20, 27, .94), rgba(14, 5, 9, .96));
+    border: 1px solid rgba(217, 180, 91, .3);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow:
+      0 26px 62px rgba(0, 0, 0, .62),
+      inset 0 1px 0 rgba(255, 255, 255, .06),
+      inset 0 0 0 4px rgba(217, 180, 91, .05);
+  }
+
+  /* Wheel panel — top middle */
+  .wheel-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 460px;
+  }
+  #wheelCanvas {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    filter: drop-shadow(0 16px 38px rgba(0, 0, 0, .75));
+  }
+
+  /* Board panel — bottom middle */
+  .board-panel {
+    width: 100%;
+    max-width: 960px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(36, 110, 82, .55) 0%, transparent 70%),
+      radial-gradient(ellipse at 50% 100%, rgba(4, 22, 16, .9), transparent 65%),
+      linear-gradient(180deg, rgba(12, 62, 44, .96), rgba(5, 30, 21, .98));
+    border: 1px solid rgba(217, 180, 91, .38);
+    box-shadow:
+      0 26px 62px rgba(0, 0, 0, .62),
+      inset 0 1px 0 rgba(255, 255, 255, .09),
+      inset 0 0 0 5px rgba(0, 0, 0, .22);
+  }
+
+  /* ---------- CHIPS ---------- */
+  .chips {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin: 20px 0 4px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 4px dashed rgba(255, 255, 255, .55);
+    font: inherit;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform .15s ease, box-shadow .2s ease, opacity .2s;
+    user-select: none;
+  }
+  .chip::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .22);
+    pointer-events: none;
+  }
+  .chip[data-v="10"]  { background: radial-gradient(circle at 34% 28%, #f2f7ff, #9db4d1); color: #16283c; border-color: rgba(24, 52, 84, .55); }
+  .chip[data-v="25"]  { background: radial-gradient(circle at 34% 28%, #ff7c7c, #b8162a); color: #fff; }
+  .chip[data-v="50"]  { background: radial-gradient(circle at 34% 28%, #56e295, #146c43); color: #fff; }
+  .chip[data-v="100"] { background: radial-gradient(circle at 34% 28%, #444f61, #0b0e13); color: var(--gold-bright); border-color: rgba(217, 180, 91, .7); }
+  .chip:hover:not(:disabled) { transform: translateY(-3px); }
+  .chip.selected {
+    transform: translateY(-7px) scale(1.05);
+    box-shadow: 0 0 0 3px var(--gold), 0 10px 22px rgba(0, 0, 0, .55);
+  }
+  .chip:disabled { cursor: not-allowed; }
+
+  /* ---------- BOARD ---------- */
+  .board-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .board {
+    display: grid;
+    grid-template-columns: 48px repeat(12, minmax(0, 1fr)) 48px;
+    grid-template-rows: repeat(3, 52px) 38px 38px;
+    gap: 4px;
+    min-width: 540px;
+  }
+
+  .cell {
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: filter .12s, transform .1s, box-shadow .18s;
+    user-select: none;
+    overflow: visible;
+  }
+  .cell:hover:not(:disabled) { filter: brightness(1.35); }
+  .cell:active:not(:disabled) { transform: scale(.965); }
+  .cell:disabled { cursor: not-allowed; }
+  .cell.red   { background: linear-gradient(180deg, #d81f3a, #a10e24); }
+  .cell.black { background: linear-gradient(180deg, #2a2f38, #101318); }
+  .cell.green { background: linear-gradient(180deg, #1a9a5f, #0d6b3f); }
+  .cell.outside {
+    background: linear-gradient(180deg, #26402f, #12211a);
+    border-color: rgba(217, 180, 91, .22);
+    font-size: 11px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .cell.has-bet {
+    box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px rgba(217, 180, 91, .5);
+  }
+  .chip-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: linear-gradient(180deg, #f7e3a4, #d9b45b);
+    color: #241a05;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.25;
+    padding: 1px 4px;
+    border-radius: 6px;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+  }
+
+  /* ---------- BET BAR ---------- */
+  .bet-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(217, 180, 91, .22);
+    flex-wrap: wrap;
+  }
+  .bet-total {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .6);
+    white-space: nowrap;
+  }
+  .bet-total b {
+    color: var(--gold-bright);
+    font-size: 16px;
+    letter-spacing: 0;
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bet-pills {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 120px;
+  }
+  .bet-empty { color: rgba(255, 255, 255, .34); font-size: 12px; font-style: italic; }
+  .bet-pill {
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(217, 180, 91, .16);
+    border: 1px solid rgba(217, 180, 91, .45);
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  .bet-pill b { color: var(--gold-bright); margin-left: 4px; }
+  .bet-pill:hover:not(:disabled) { background: rgba(200, 16, 46, .38); border-color: rgba(255, 120, 140, .65); }
+  .bet-pill:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- RESULT TOAST ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translate(-50%, 180%);
+    min-width: 296px;
+    max-width: 92vw;
+    background: linear-gradient(180deg, rgba(58, 24, 32, .98), rgba(16, 6, 10, .99));
+    border: 1px solid rgba(217, 180, 91, .5);
+    border-radius: 16px;
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08);
+    transition: transform .5s cubic-bezier(.2, .9, .3, 1.15), opacity .35s ease;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .toast-num {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #fff;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 5px 14px rgba(0, 0, 0, .5);
+  }
+  .toast-num.red { background: linear-gradient(180deg, #e0263f, #a10e24); }
+  .toast-num.black { background: linear-gradient(180deg, #333a46, #0f1216); }
+  .toast-num.green { background: linear-gradient(180deg, #1fa968, #0d6b3f); }
+  .toast-title { font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+  .toast-title.win { color: var(--gold-bright); }
+  .toast-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; letter-spacing: .04em; }
+
+  /* ---------- MINI TOAST ---------- */
+  .mini-toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translate(-50%, -180%);
+    background: linear-gradient(180deg, #d81f3a, #a10e24);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    padding: 9px 20px;
+    border-radius: 999px;
+    z-index: 200;
+    transition: transform .32s cubic-bezier(.2, .9, .3, 1.2);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .mini-toast.show { transform: translate(-50%, 0); }
+
+  /* ---------- MODAL ---------- */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 1, 2, .8);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 100;
+  }
+  .modal.show { display: flex; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal-card {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(217, 180, 91, .14), transparent 70%),
+      linear-gradient(165deg, rgba(60, 24, 33, .98), rgba(14, 5, 9, .99));
+    border: 1px solid rgba(217, 180, 91, .45);
+    border-radius: 22px;
+    padding: 40px 36px 32px;
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 40px 100px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
+    animation: popIn .32s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  @keyframes popIn { from { transform: scale(.9) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal-icon { font-size: 40px; margin-bottom: 10px; }
+  .modal-card h2 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    letter-spacing: .06em;
+    background: linear-gradient(180deg, #fff4cf, #d9b45b 60%, #a67c2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .modal-card p { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 0 0 26px; }
+  .modal-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 720px) {
+    .layout { padding: 16px 14px 44px; }
+    .panel { padding: 16px; border-radius: 18px; }
+    .title { font-size: 38px; }
+    .hud { padding: 14px 14px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ MAIN MENU ============ -->
+<div id="menuScreen" class="screen active">
+  <div class="menu-card">
+    <h1 class="title">ROULETTE</h1>
+    <p class="menu-sub">European Wheel · Single Zero · 0–36</p>
+    <button class="btn btn-gold btn-lg" id="startBtn">Enter the Casino</button>
+    <p class="menu-note">Starting bankroll: $1,000</p>
+  </div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div id="gameScreen" class="screen">
+  <div class="hud">
+    <button class="btn btn-ghost btn-sm" id="menuBtn">‹ Menu</button>
+    <div class="hud-card" id="balanceCard">
+      <div class="hud-label">Balance</div>
+      <div class="hud-value" id="balance">$1,000</div>
+    </div>
+    <div class="hud-card">
+      <div class="hud-label">Current Bet</div>
+      <div class="hud-value" id="betTotalHud">$0</div>
+    </div>
+    <div class="hud-card hud-history">
+      <div class="hud-label">Last 5 Numbers</div>
+      <div class="hist-row" id="history"></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Wheel — top middle -->
+    <section class="panel wheel-panel">
+      <canvas id="wheelCanvas"></canvas>
+
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-v="10">10</button>
+        <button type="button" class="chip" data-v="25">25</button>
+        <button type="button" class="chip" data-v="50">50</button>
+        <button type="button" class="chip" data-v="100">100</button>
+      </div>
+
+      <button class="btn btn-gold btn-spin" id="spinBtn" disabled>SPIN</button>
+    </section>
+
+    <!-- Betting UI — bottom middle -->
+    <section class="panel board-panel">
+      <div class="board-scroll">
+        <div class="board" id="board"></div>
+      </div>
+
+      <div class="bet-bar">
+        <div class="bet-total">Total <b id="betTotal">$0</b></div>
+        <div class="bet-pills" id="betPills"></div>
+        <button class="btn btn-ghost btn-sm" id="clearBtn" disabled>Clear Bets</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="toast" id="resultToast">
+  <div class="toast-num" id="toastNum">0</div>
+  <div class="toast-body">
+    <div class="toast-title" id="toastTitle">—</div>
+    <div class="toast-sub" id="toastSub">—</div>
+  </div>
+</div>
+
+<div class="mini-toast" id="miniToast"></div>
+
+<div class="modal" id="bustModal">
+  <div class="modal-card">
+    <div class="modal-icon">🎲</div>
+    <h2>Out of Chips</h2>
+    <p>You no longer have enough to place the minimum bet.<br>Care to try your luck again?</p>
+    <div class="modal-actions">
+      <button class="btn btn-gold" id="playAgainBtn">Play Again</button>
+      <button class="btn btn-ghost" id="backToMenuBtn">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= CONSTANTS ================= */
+  const TAU = Math.PI * 2;
+  const WHEEL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,
+                       24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+  const SEG = TAU / 37;
+  const RED_NUMS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+  const START_BALANCE = 1000;
+  const MIN_CHIP = 10;
+
+  const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+  const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+  const norm = a => ((a % TAU) + TAU) % TAU;
+  const isRed = n => RED_NUMS.has(n);
+
+  /* ================= STATE ================= */
+  const state = {
+    balance: START_BALANCE,
+    bets: {},
+    betTotal: 0,
+    selectedChip: 10,
+    spinning: false,
+    history: [],
+    wheelAngle: 0,
+    ballAngle: 0,
+    ballRadiusFactor: 0.70
+  };
+
+  /* ================= CANVAS ================= */
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const SIZE = 440;
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = SIZE * DPR;
+  canvas.height = SIZE * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  function pocketColor(n) {
+    if (n === 0) return '#0f7a4a';
+    return RED_NUMS.has(n) ? '#c8102e' : '#16181d';
+  }
+
+  function draw() {
+    const cx = SIZE / 2, cy = SIZE / 2;
+    const R = SIZE / 2 - 12;
+
+    ctx.clearRect(0, 0, SIZE, SIZE);
+
+    /* ---- Outer gold rim ---- */
+    const rimGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    rimGrad.addColorStop(0,    '#6b5220');
+    rimGrad.addColorStop(0.22, '#e8cc85');
+    rimGrad.addColorStop(0.42, '#fff2c8');
+    rimGrad.addColorStop(0.60, '#d9b45b');
+    rimGrad.addColorStop(0.84, '#8a6a2a');
+    rimGrad.addColorStop(1,    '#4d3a15');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+
+    /* ---- Ball track ---- */
+    const trackGrad = ctx.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 0.95);
+    trackGrad.addColorStop(0, '#232a34');
+    trackGrad.addColorStop(1, '#080b0f');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.945, 0, TAU);
+    ctx.fillStyle = trackGrad;
+    ctx.fill();
+
+    /* ---- Rotating wheel ---- */
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(state.wheelAngle);
+
+    const rOut = R * 0.86;
+    const rIn  = R * 0.55;
+
+    for (let i = 0; i < 37; i++) {
+      const num = WHEEL_ORDER[i];
+      const a0 = i * SEG - SEG / 2 - Math.PI / 2;
+      const a1 = i * SEG + SEG / 2 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rOut, a0, a1);
+      ctx.arc(0, 0, rIn, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = pocketColor(num);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    /* ---- Numbers ---- */
+    ctx.font = '700 ' + Math.round(R * 0.076) + 'px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 37; i++) {
+      ctx.save();
+      ctx.rotate(i * SEG);
+      ctx.translate(0, -R * 0.715);
+      ctx.fillText(String(WHEEL_ORDER[i]), 0, 0);
+      ctx.restore();
+    }
+
+    /* ---- Hub / turret ---- */
+    const hubR = R * 0.55;
+    const hubGrad = ctx.createRadialGradient(-hubR * 0.3, -hubR * 0.3, hubR * 0.05, 0, 0, hubR);
+    hubGrad.addColorStop(0,   '#39424f');
+    hubGrad.addColorStop(0.55,'#1a2028');
+    hubGrad.addColorStop(1,   '#080b0f');
+    ctx.beginPath();
+    ctx.arc(0, 0, hubR, 0, TAU);
+    ctx.fillStyle = hubGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217,180,91,0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, hubR * 0.74, 0, TAU);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.rotate(k * Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -hubR * 0.14);
+      ctx.lineTo(hubR * 0.13, -hubR * 0.52);
+      ctx.lineTo(0, -hubR * 0.72);
+      ctx.lineTo(-hubR * 0.13, -hubR * 0.52);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(217,180,91,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(217,180,91,0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const knobR = hubR * 0.28;
+    const knobGrad = ctx.createRadialGradient(-knobR * 0.35, -knobR * 0.35, knobR * 0.1, 0, 0, knobR);
+    knobGrad.addColorStop(0,   '#fff4cf');
+    knobGrad.addColorStop(0.5, '#e0c274');
+    knobGrad.addColorStop(1,   '#7d6026');
+    ctx.beginPath();
+    ctx.arc(0, 0, knobR, 0, TAU);
+    ctx.fillStyle = knobGrad;
+    ctx.fill();
+
+    ctx.restore(); // end rotation
+
+    /* ---- Ball ---- */
+    const br = state.ballRadiusFactor * R;
+    const bx = cx + Math.sin(state.ballAngle) * br;
+    const by = cy - Math.cos(state.ballAngle) * br;
+    const ballSize = R * 0.052;
+
+    ctx.beginPath();
+    ctx.arc(bx + 1.5, by + 2.5, ballSize, 0, TAU);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fill();
+
+    const ballGrad = ctx.createRadialGradient(
+      bx - ballSize * 0.4, by - ballSize * 0.4, ballSize * 0.08,
+      bx, by, ballSize
+    );
+    ballGrad.addColorStop(0,    '#ffffff');
+    ballGrad.addColorStop(0.55, '#eceff4');
+    ballGrad.addColorStop(1,    '#98a1ad');
+    ctx.beginPath();
+    ctx.arc(bx, by, ballSize, 0, TAU);
+    ctx.fillStyle = ballGrad;
+    ctx.fill();
+
+    /* ---- Pointer ---- */
+    ctx.save();
+    ctx.translate(cx, cy - R);
+    ctx.beginPath();
+    ctx.moveTo(-9, -8);
+    ctx.lineTo(9, -8);
+    ctx.lineTo(0, 12);
+    ctx.closePath();
+    const pGrad = ctx.createLinearGradient(0, -8, 0, 12);
+    pGrad.addColorStop(0, '#fff4cf');
+    pGrad.addColorStop(1, '#b8912f');
+    ctx.fillStyle = pGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ================= BET LOGIC ================= */
+  function betWins(key, n) {
+    if (key.charCodeAt(0) === 110) return Number(key.slice(1)) === n; // "n<num>"
+    switch (key) {
+      case 'red':   return n !== 0 && isRed(n);
+      case 'black': return n !== 0 && !isRed(n);
+      case 'odd':   return n !== 0 && n % 2 === 1;
+      case 'even':  return n !== 0 && n % 2 === 0;
+      case 'low':   return n >= 1 && n <= 18;
+      case 'high':  return n >= 19 && n <= 36;
+      case 'd1':    return n >= 1 && n <= 12;
+      case 'd2':    return n >= 13 && n <= 24;
+      case 'd3':    return n >= 25 && n <= 36;
+      case 'c1':    return n !== 0 && n % 3 === 1;
+      case 'c2':    return n !== 0 && n % 3 === 2;
+      case 'c3':    return n !== 0 && n % 3 === 0;
+    }
+    return false;
+  }
+
+  function payoutFor(key) {
+    if (key.charCodeAt(0) === 110) return 35;
+    if (key[0] === 'd' || key[0] === 'c') return 2;
+    return 1;
+  }
+
+  function betLabel(key) {
+    if (key.charCodeAt(0) === 110) return 'Straight ' + key.slice(1);
+    const map = {
+      red: 'Red', black: 'Black', odd: 'Odd', even: 'Even',
+      low: '1–18', high: '19–36',
+      d1: '1st 12', d2: '2nd 12', d3: '3rd 12',
+      c1: 'Column 1', c2: 'Column 2', c3: 'Column 3'
+    };
+    return map[key] || key;
+  }
+
+  /* ================= BOARD BUILD ================= */
+  const boardEl = document.getElementById('board');
+
+  function addCell(key, label, cls, col, row) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell ' + (cls || '');
+    b.dataset.bet = key;
+    b.style.gridColumn = col;
+    b.style.gridRow = row;
+    b.innerHTML = '<span class="cell-label">' + label + '</span>';
+    b.addEventListener('click', () => placeBet(key));
+    b.addEventListener('contextmenu', e => { e.preventDefault(); removeBet(key); });
+    boardEl.appendChild(b);
+  }
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+
+    // Zero
+    addCell('n0', '0', 'green', '1', '1 / 4');
+
+    // Numbers 1-36
+    for (let n = 1; n <= 36; n++) {
+      const col = 2 + Math.floor((n - 1) / 3);
+      const row = 3 - ((n - 1) % 3);
+      addCell('n' + n, String(n), isRed(n) ? 'red' : 'black', String(col), String(row));
+    }
+
+    // Column bets (2:1)
+    addCell('c1', '2:1', 'outside', '14', '3');
+    addCell('c2', '2:1', 'outside', '14', '2');
+    addCell('c3', '2:1', 'outside', '14', '1');
+
+    // Dozens
+    addCell('d1', '1st 12', 'outside', '2 / 6', '4');
+    addCell('d2', '2nd 12', 'outside', '6 / 10', '4');
+    addCell('d3', '3rd 12', 'outside', '10 / 14', '4');
+
+    // Even-money outside bets
+    addCell('low',   '1 to 18', 'outside', '2 / 4',  '5');
+    addCell('even',  'EVEN',    'outside', '4 / 6',  '5');
+    addCell('red',   'RED',     'red',     '6 / 8',  '5');
+    addCell('black', 'BLACK',   'black',   '8 / 10', '5');
+    addCell('odd',   'ODD',     'outside', '10 / 12', '5');
+    addCell('high',  '19 to 36', 'outside', '12 / 14', '5');
+  }
+
+  /* ================= RENDER ================= */
+  const balanceEl   = document.getElementById('balance');
+  const betTotalEl  = document.getElementById('betTotal');
+  const betTotalHud = document.getElementById('betTotalHud');
+  const betPillsEl  = document.getElementById('betPills');
+  const spinBtn     = document.getElementById('spinBtn');
+  const clearBtn    = document.getElementById('clearBtn');
+  const chipsEl     = document.getElementById('chips');
+
+  function render() {
+    // HUD
+    balanceEl.textContent = '$' + state.balance.toLocaleString();
+    betTotalEl.textContent = '$' + state.betTotal.toLocaleString();
+    betTotalHud.textContent = '$' + state.betTotal.toLocaleString();
+
+    // Cell badges
+    boardEl.querySelectorAll('.cell').forEach(cell => {
+      const key = cell.dataset.bet;
+      const amt = state.bets[key] || 0;
+      const badge = cell.querySelector('.chip-badge');
+      if (amt > 0) {
+        cell.classList.add('has-bet');
+        if (badge) badge.textContent = amt;
+        else {
+          const s = document.createElement('span');
+          s.className = 'chip-badge';
+          s.textContent = amt;
+          cell.appendChild(s);
+        }
+      } else {
+        cell.classList.remove('has-bet');
+        if (badge) badge.remove();
+      }
+      cell.disabled = state.spinning;
+    });
+
+    // Bet pills
+    betPillsEl.innerHTML = '';
+    const keys = Object.keys(state.bets);
+    if (keys.length === 0) {
+      const span = document.createElement('span');
+      span.className = 'bet-empty';
+      span.textContent = 'No bets placed';
+      betPillsEl.appendChild(span);
+    } else {
+      keys.forEach(k => {
+        const p = document.createElement('button');
+        p.type = 'button';
+        p.className = 'bet-pill';
+        p.innerHTML = betLabel(k) + ' <b>$' + state.bets[k] + '</b> ✕';
+        p.disabled = state.spinning;
+        p.addEventListener('click', () => removeBet(k));
+        betPillsEl.appendChild(p);
+      });
+    }
+
+    // Chips
+    chipsEl.querySelectorAll('.chip').forEach(c => {
+      c.classList.toggle('selected', Number(c.dataset.v) === state.selectedChip);
+      c.disabled = state.spinning;
+    });
+
+    // Buttons
+    clearBtn.disabled = state.spinning || state.betTotal === 0;
+    spinBtn.disabled = state.spinning || state.betTotal === 0;
+  }
+
+  /* ================= HISTORY ================= */
+  function updateHistory() {
+    const el = document.getElementById('history');
+    el.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const n = state.history[i];
+      const d = document.createElement('div');
+      d.className = 'hist-chip';
+      if (n === undefined) {
+        d.classList.add('empty');
+        d.textContent = '–';
+      } else {
+        d.textContent = n;
+        d.classList.add(n === 0 ? 'green' : (isRed(n) ? 'red' : 'black'));
+      }
+      el.appendChild(d);
+    }
+  }
+
+  /* ================= ACTIONS ================= */
+  function placeBet(key) {
+    if (state.spinning) return;
+    const v = state.selectedChip;
+    if (state.balance < v) {
+      flashBalance();
+      miniToast('Not enough balance for a $' + v + ' chip');
+      return;
+    }
+    state.balance -= v;
+    state.bets[key] = (state.bets[key] || 0) + v;
+    state.betTotal += v;
+    render();
+  }
+
+  function removeBet(key) {
+    if (state.spinning) return;
+    const amt = state.bets[key] || 0;
+    if (!amt) return;
+    state.balance += amt;
+    state.betTotal -= amt;
+    delete state.bets[key];
+    render();
+  }
+
+  function clearBets() {
+    if (state.spinning) return;
+    state.balance += state.betTotal;
+    state.betTotal = 0;
+    state.bets = {};
+    render();
+  }
+
+  function flashBalance() {
+    const card = document.getElementById('balanceCard');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+
+  /* ================= TOASTS ================= */
+  let toastTimer = null;
+  let miniTimer = null;
+
+  function hideToast() {
+    document.getElementById('resultToast').classList.remove('show');
+    clearTimeout(toastTimer);
+  }
+
+  function showResult(winNum, totalReturn, staked, net) {
+    const toast = document.getElementById('resultToast');
+    const numEl = document.getElementById('toastNum');
+    const titleEl = document.getElementById('toastTitle');
+    const subEl = document.getElementById('toastSub');
+
+    numEl.textContent = winNum;
+    numEl.className = 'toast-num ' + (winNum === 0 ? 'green' : (isRed(winNum) ? 'red' : 'black'));
+
+    if (totalReturn > 0) {
+      titleEl.textContent = 'You won $' + totalReturn.toLocaleString();
+      titleEl.className = 'toast-title win';
+      subEl.textContent = net >= 0
+        ? 'Net profit +$' + net.toLocaleString()
+        : 'Net loss −$' + Math.abs(net).toLocaleString();
+    } else {
+      titleEl.textContent = 'No win this round';
+      titleEl.className = 'toast-title';
+      subEl.textContent = 'You lost $' + staked.toLocaleString();
+    }
+
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5200);
+  }
+
+  function miniToast(text) {
+    const el = document.getElementById('miniToast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(miniTimer);
+    miniTimer = setTimeout(() => el.classList.remove('show'), 1700);
+  }
+
+  /* ================= SPIN ================= */
+  function startSpin() {
+    if (state.spinning || state.betTotal <= 0) return;
+
+    hideToast();
+    state.spinning = true;
+    render();
+
+    // Pick winner
+    const pocketIdx = Math.floor(Math.random() * 37);
+    const winNum = WHEEL_ORDER[pocketIdx];
+
+    // Wheel target
+    const w0 = state.wheelAngle;
+    const w1 = w0 + (3 + Math.random() * 1.2) * TAU;
+
+    // Ball target
+    const targetMod = norm(w1 + pocketIdx * SEG);
+    const b0 = state.ballAngle;
+    let b1 = targetMod;
+    const minDelta = TAU * 7;
+    while (b0 - b1 < minDelta) b1 -= TAU;
+
+    const startT = performance.now();
+    const D_W = 4200;
+    const D_B = 5400;
+
+    function frame(now) {
+      const t = now - startT;
+
+      // Wheel: decelerating
+      const tw = Math.min(1, t / D_W);
+      state.wheelAngle = w0 + (w1 - w0) * easeOutCubic(tw);
+
+      // Ball: spins opposite direction, decelerates
+      const tb = Math.min(1, t / D_B);
+      state.ballAngle = b0 + (b1 - b0) * easeOutQuart(tb);
+
+      // Ball drops into the pocket at the very end
+      let dp = (tb - 0.85) / 0.15;
+      dp = dp < 0 ? 0 : dp > 1 ? 1 : dp;
+      const es = dp * dp * (3 - 2 * dp);
+      state.ballRadiusFactor = 0.90 + (0.70 - 0.90) * es;
+
+      draw();
+
+      if (t < D_B) {
+        requestAnimationFrame(frame);
+      } else {
+        state.wheelAngle = norm(w1);
+        state.ballAngle = norm(b1);
+        state.ballRadiusFactor = 0.70;
+        draw();
+        finishSpin(winNum);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function finishSpin(winNum) {
+    let totalReturn = 0;
+
+    for (const key in state.bets) {
+      const amt = state.bets[key];
+      if (betWins(key, winNum)) {
+        totalReturn += amt * (payoutFor(key) + 1);
+      }
+    }
+
+    const staked = state.betTotal;
+    const net = totalReturn - staked;
+
+    state.balance += totalReturn;
+    state.history.unshift(winNum);
+    state.history = state.history.slice(0, 5);
+    state.bets = {};
+    state.betTotal = 0;
+    state.spinning = false;
+
+    render();
+    updateHistory();
+    showResult(winNum, totalReturn, staked, net);
+
+    // Bust check
+    if (state.balance < MIN_CHIP) {
+      setTimeout(() => {
+        document.getElementById('bustModal').classList.add('show');
+      }, 2500);
+    }
+  }
+
+  /* ================= GAME LIFECYCLE ================= */
+  function resetGame() {
+    state.balance = START_BALANCE;
+    state.bets = {};
+    state.betTotal = 0;
+    state.selectedChip = 10;
+    state.spinning = false;
+    state.history = [];
+    state.wheelAngle = 0;
+    state.ballAngle = 0;
+    state.ballRadiusFactor = 0.70;
+
+    document.getElementById('bustModal').classList.remove('show');
+    hideToast();
+    render();
+    updateHistory();
+    draw();
+  }
+
+  function showScreen(name) {
+    document.getElementById('menuScreen').classList.toggle('active', name === 'menu');
+    document.getElementById('gameScreen').classList.toggle('active', name === 'game');
+    if (name === 'game') {
+      draw();
+      updateHistory();
+      render();
+    }
+  }
+
+  /* ================= EVENT WIRING ================= */
+  document.getElementById('startBtn').addEventListener('click', () => {
+    resetGame();
+    showScreen('game');
+  });
+
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    hideToast();
+    showScreen('menu');
+  });
+
+  chipsEl.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip || state.spinning) return;
+    state.selectedChip = Number(chip.dataset.v);
+    render();
+  });
+
+  spinBtn.addEventListener('click', startSpin);
+  clearBtn.addEventListener('click', clearBets);
+
+  document.getElementById('playAgainBtn').addEventListener('click', () => {
+    resetGame();
+  });
+
+  document.getElementById('backToMenuBtn').addEventListener('click', () => {
+    document.getElementById('bustModal').classList.remove('show');
+    hideToast();
+    showScreen('menu');
+  });
+
+  window.addEventListener('resize', () => draw());
+
+  /* ================= INIT ================= */
+  buildBoard();
+  updateHistory();
+  render();
+  draw();
+
+})();
+</script>
+</body>
+</html>
